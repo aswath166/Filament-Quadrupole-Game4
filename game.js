@@ -3,8 +3,27 @@
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
+  const W = 1100;
+  const H = 660;
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let playScale = 1;
+  let playOffX = 0;
+  let playOffY = 0;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    playScale = Math.min(viewW / W, viewH / H);
+    playOffX = (viewW - W * playScale) * 0.5;
+    playOffY = (viewH - H * playScale) * 0.5;
+  }
+  window.addEventListener('resize', resizeCanvas);
 
   // --- Audio (Procedural Web Audio API) ---
   const audio = {
@@ -69,14 +88,14 @@
     }
   };
 
-  // --- Nature Sunset Grassland Scenery ---
-  const grassBlades = Array.from({ length: 170 }, (_, i) => {
-    const x = (i / 170) * W + (Math.random() - 0.5) * 10;
-    const baseY = H - 18 - Math.random() * 68;
+  // --- Nature Sunset Grassland Scenery (normalized 0..1 across full viewport) ---
+  const grassBlades = Array.from({ length: 220 }, (_, i) => {
+    const nx = (i / 220) + (Math.random() - 0.5) * 0.012;
+    const ny = 0.98 - Math.random() * 0.14;
     return {
-      x,
-      baseY,
-      height: 22 + Math.random() * 44,
+      nx,
+      ny,
+      height: 24 + Math.random() * 48,
       lean: (Math.random() - 0.5) * 12,
       phase: Math.random() * Math.PI * 2,
       speed: 1.2 + Math.random() * 1.1,
@@ -84,21 +103,21 @@
       light: 18 + Math.random() * 18,
       hasSeed: Math.random() < 0.16
     };
-  }).sort((a, b) => a.baseY - b.baseY);
+  }).sort((a, b) => a.ny - b.ny);
 
-  const fireflies = Array.from({ length: 34 }, () => ({
-    x: Math.random() * W,
-    y: 260 + Math.random() * (H - 280),
-    vx: (Math.random() - 0.5) * 18,
-    vy: -6 - Math.random() * 14,
+  const fireflies = Array.from({ length: 40 }, () => ({
+    nx: Math.random(),
+    ny: 0.4 + Math.random() * 0.58,
+    vx: (Math.random() - 0.5) * 0.016,
+    vy: -0.008 - Math.random() * 0.018,
     r: 1.5 + Math.random() * 2.2,
     phase: Math.random() * Math.PI * 2
   }));
 
   const clouds = [
-    { x: 160, y: 120, w: 220, h: 26, speed: 4 },
-    { x: 520, y: 92, w: 270, h: 30, speed: 3 },
-    { x: 860, y: 145, w: 190, h: 22, speed: 5 }
+    { nx: 0.16, ny: 0.18, w: 240, h: 28, speed: 0.004 },
+    { nx: 0.50, ny: 0.14, w: 290, h: 32, speed: 0.003 },
+    { nx: 0.82, ny: 0.22, w: 210, h: 24, speed: 0.005 }
   ];
 
   // --- Level Definitions ---
@@ -107,14 +126,14 @@
       {
         id: 1,
         name: 'LEVEL 1: CALM MEADOW LAB',
-        subtitle: 'Guided Starter Stage',
-        moveBudget: 7,
-        targetTotal: 6,
-        maxIntegrity: 3,
+        subtitle: 'Guided Starter Stage • Easy',
+        moveBudget: 10,
+        targetTotal: 5,
+        maxIntegrity: 4,
         timeLimit: null,
-        ionSpeed: 118,
-        spawnInterval: 2.8,
-        ionQueue: [1, 1, -1, 1, -1, -1, 1, -1, 1, -1],
+        ionSpeed: 90,
+        spawnInterval: 3.2,
+        ionQueue: [1, 1, 1, -1, -1, 1, -1, 1, -1, 1],
         isSplit: false,
         paths: {
           main: [
@@ -134,26 +153,26 @@
           { id: 4, label: 'Q4', path: 'main', x: 830, y: 425, polarity: 1, initial: 1 }
         ],
         anodes: [
-          { x: 355, y: 170, r: 21, heat: 0.25 },
-          { x: 625, y: 265, r: 21, heat: 0.25 },
-          { x: 745, y: 472, r: 21, heat: 0.25 },
-          { x: 905, y: 355, r: 20, heat: 0.25 }
+          { x: 345, y: 155, r: 19, heat: 0.2 },
+          { x: 635, y: 268, r: 19, heat: 0.2 },
+          { x: 750, y: 482, r: 19, heat: 0.2 },
+          { x: 925, y: 446, r: 19, heat: 0.2 }
         ],
         collectors: [
-          { id: 'main', label: 'MAIN COLLECTOR', x: 995, y: 335, polarity: 0, target: 6 }
+          { id: 'main', label: 'MAIN COLLECTOR', x: 995, y: 335, polarity: 0, target: 5 }
         ]
       },
       {
         id: 2,
         name: 'LEVEL 2: SPLIT-LANE REACTOR',
-        subtitle: 'Dual-Target • Tighter Timing',
-        moveBudget: 8,
-        targetTotal: 8,
-        maxIntegrity: 3,
-        timeLimit: 48,
-        ionSpeed: 154,
-        spawnInterval: 2.25,
-        ionQueue: [1, -1, 1, -1, 1, 1, -1, -1, 1, -1, 1, -1],
+        subtitle: 'Dual-Target • Gentle Timing',
+        moveBudget: 12,
+        targetTotal: 6,
+        maxIntegrity: 4,
+        timeLimit: 75,
+        ionSpeed: 115,
+        spawnInterval: 2.8,
+        ionQueue: [1, 1, -1, -1, 1, -1, 1, -1, 1, -1, 1, -1],
         isSplit: true,
         paths: {
           entry: [
@@ -185,16 +204,16 @@
           { id: 6, label: 'Q6', path: 'lower', x: 785, y: 508, polarity: 1, initial: 1 }
         ],
         anodes: [
-          { x: 495, y: 152, r: 20, heat: 0.35 },
-          { x: 705, y: 255, r: 20, heat: 0.35 },
-          { x: 870, y: 120, r: 19, heat: 0.35 },
-          { x: 495, y: 528, r: 20, heat: 0.35 },
-          { x: 705, y: 425, r: 20, heat: 0.35 },
-          { x: 870, y: 560, r: 19, heat: 0.35 }
+          { x: 495, y: 145, r: 19, heat: 0.25 },
+          { x: 705, y: 262, r: 19, heat: 0.25 },
+          { x: 875, y: 112, r: 18, heat: 0.25 },
+          { x: 495, y: 535, r: 19, heat: 0.25 },
+          { x: 705, y: 418, r: 19, heat: 0.25 },
+          { x: 875, y: 568, r: 18, heat: 0.25 }
         ],
         collectors: [
-          { id: 'upper', label: '+ UPPER', x: 995, y: 185, polarity: 1, target: 4 },
-          { id: 'lower', label: '- LOWER', x: 995, y: 495, polarity: -1, target: 4 }
+          { id: 'upper', label: '+ UPPER', x: 995, y: 185, polarity: 1, target: 3 },
+          { id: 'lower', label: '- LOWER', x: 995, y: 495, polarity: -1, target: 3 }
         ]
       }
     ];
@@ -386,18 +405,18 @@
 
     // Update fireflies & clouds continuously for serene atmosphere
     for (const c of clouds) {
-      c.x += c.speed * dt;
-      if (c.x - c.w > W + 40) c.x = -c.w - 40;
+      c.nx += c.speed * dt;
+      if (c.nx > 1.18) c.nx = -0.18;
     }
     for (const f of fireflies) {
-      f.x += f.vx * dt + Math.sin(state.time * 1.5 + f.phase) * 8 * dt;
-      f.y += f.vy * dt;
-      if (f.y < 240) {
-        f.y = H - 20;
-        f.x = Math.random() * W;
+      f.nx += f.vx * dt + Math.sin(state.time * 1.5 + f.phase) * 0.008 * dt;
+      f.ny += f.vy * dt;
+      if (f.ny < 0.36) {
+        f.ny = 0.98;
+        f.nx = Math.random();
       }
-      if (f.x < 0) f.x = W;
-      if (f.x > W) f.x = 0;
+      if (f.nx < 0) f.nx = 1;
+      if (f.nx > 1) f.nx = 0;
     }
 
     // Update particles & floating texts
@@ -547,101 +566,106 @@
 
   // --- Rendering ---
   function drawSunsetGrassland() {
-    // 1. Sunset Sky Gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+    // 1. Sunset Sky Gradient across full viewport
+    const sky = ctx.createLinearGradient(0, 0, 0, viewH * 0.78);
     sky.addColorStop(0.0, '#181433');
     sky.addColorStop(0.26, '#4f2752');
     sky.addColorStop(0.52, '#ad4553');
     sky.addColorStop(0.76, '#e87c45');
     sky.addColorStop(1.0, '#ffd47d');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, viewW, viewH);
 
     // 2. Setting Sun & Atmospheric Glow
-    const sunX = W * 0.56;
-    const sunY = H * 0.63;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 270);
+    const sunX = viewW * 0.56;
+    const sunY = viewH * 0.63;
+    const sunR = Math.min(viewW, viewH) * 0.082;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, sunR * 0.25, sunX, sunY, sunR * 5);
     sunGlow.addColorStop(0, 'rgba(255, 246, 196, 0.95)');
     sunGlow.addColorStop(0.22, 'rgba(255, 198, 102, 0.65)');
     sunGlow.addColorStop(0.55, 'rgba(244, 114, 72, 0.22)');
     sunGlow.addColorStop(1, 'rgba(244, 114, 72, 0)');
     ctx.fillStyle = sunGlow;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, viewW, viewH);
 
     ctx.beginPath();
-    ctx.arc(sunX, sunY, 54, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     ctx.fillStyle = '#fff3c4';
     ctx.fill();
 
     // 3. Soft Sunset Clouds
     for (const c of clouds) {
-      const grad = ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h);
+      const cx = c.nx * viewW;
+      const cy = c.ny * viewH;
+      const grad = ctx.createLinearGradient(cx, cy, cx, cy + c.h);
       grad.addColorStop(0, 'rgba(255, 198, 148, 0.32)');
       grad.addColorStop(1, 'rgba(145, 58, 86, 0.12)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.3, c.h * 0.4, 0, 0, Math.PI * 2);
-      ctx.ellipse(c.x + c.w * 0.24, c.y + 5, c.w * 0.28, c.h * 0.38, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - c.w * 0.25, cy + 4, c.w * 0.3, c.h * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + c.w * 0.24, cy + 5, c.w * 0.28, c.h * 0.38, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // 4. Distant Rolling Hills (layered silhouettes)
     ctx.fillStyle = '#5a2b3f';
     ctx.beginPath();
-    ctx.moveTo(0, H * 0.72);
-    for (let x = 0; x <= W; x += 40) {
-      const y = H * 0.68 - Math.sin(x * 0.0045 + 0.5) * 28 - Math.cos(x * 0.011) * 10;
+    ctx.moveTo(0, viewH * 0.72);
+    for (let x = 0; x <= viewW + 40; x += 40) {
+      const y = viewH * 0.68 - Math.sin(x * 0.0045 + 0.5) * 28 - Math.cos(x * 0.011) * 10;
       ctx.lineTo(x, y);
     }
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#38242e';
     ctx.beginPath();
-    ctx.moveTo(0, H * 0.76);
-    for (let x = 0; x <= W; x += 35) {
-      const y = H * 0.74 - Math.sin(x * 0.006 + 2.1) * 22 - Math.cos(x * 0.014) * 8;
+    ctx.moveTo(0, viewH * 0.76);
+    for (let x = 0; x <= viewW + 35; x += 35) {
+      const y = viewH * 0.74 - Math.sin(x * 0.006 + 2.1) * 22 - Math.cos(x * 0.014) * 8;
       ctx.lineTo(x, y);
     }
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
     ctx.closePath();
     ctx.fill();
 
     // 5. Lush Grassland Meadow Slope
-    const meadow = ctx.createLinearGradient(0, H * 0.74, 0, H);
+    const meadow = ctx.createLinearGradient(0, viewH * 0.74, 0, viewH);
     meadow.addColorStop(0, '#364d27');
     meadow.addColorStop(0.45, '#243a1c');
     meadow.addColorStop(1, '#12210e');
     ctx.fillStyle = meadow;
     ctx.beginPath();
-    ctx.moveTo(0, H * 0.79);
-    for (let x = 0; x <= W; x += 30) {
-      const y = H * 0.78 + Math.sin(x * 0.007) * 12;
+    ctx.moveTo(0, viewH * 0.79);
+    for (let x = 0; x <= viewW + 30; x += 30) {
+      const y = viewH * 0.78 + Math.sin(x * 0.007) * 12;
       ctx.lineTo(x, y);
     }
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
     ctx.closePath();
     ctx.fill();
 
     // 6. Swaying Grass Blades & Golden Seedheads
     for (const b of grassBlades) {
+      const bx = b.nx * viewW;
+      const by = b.ny * viewH;
       const sway = Math.sin(state.time * b.speed + b.phase) * 7 + b.lean;
       ctx.strokeStyle = `hsl(${b.hue}, 42%, ${b.light}%)`;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(b.x, b.baseY);
-      ctx.quadraticCurveTo(b.x + sway * 0.4, b.baseY - b.height * 0.55, b.x + sway, b.baseY - b.height);
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + sway * 0.4, by - b.height * 0.55, bx + sway, by - b.height);
       ctx.stroke();
 
       if (b.hasSeed) {
         ctx.fillStyle = 'rgba(255, 212, 118, 0.72)';
         ctx.beginPath();
-        ctx.arc(b.x + sway, b.baseY - b.height, 2.2, 0, Math.PI * 2);
+        ctx.arc(bx + sway, by - b.height, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -651,7 +675,7 @@
       const alpha = 0.35 + 0.55 * Math.sin(state.time * 3 + f.phase);
       ctx.fillStyle = `rgba(255, 224, 130, ${alpha})`;
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.arc(f.nx * viewW, f.ny * viewH, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -784,16 +808,16 @@
       ctx.fill();
       ctx.stroke();
 
-      // Hot filament coil inside
+      // Glowing inner anode ring & core
       ctx.strokeStyle = '#fff0b3';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(a.x - 8, a.y + 4);
-      ctx.lineTo(a.x - 4, a.y - 6);
-      ctx.lineTo(a.x, a.y + 5);
-      ctx.lineTo(a.x + 4, a.y - 6);
-      ctx.lineTo(a.x + 8, a.y + 4);
+      ctx.arc(a.x, a.y, a.r * 0.48, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.fillStyle = '#fff7d6';
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -945,7 +969,7 @@
     // Target Focused
     ctx.fillStyle = '#8cf7ff';
     const focusText = lv.isSplit
-      ? `UPPER +: ${state.collectedCounts.upper}/4  |  LOWER -: ${state.collectedCounts.lower}/4`
+      ? `UPPER +: ${state.collectedCounts.upper}/3  |  LOWER -: ${state.collectedCounts.lower}/3`
       : `FOCUSED: ${state.collectedCounts.main} / ${lv.targetTotal}`;
     ctx.fillText(focusText, 535, 43);
 
@@ -1071,12 +1095,14 @@
   }
 
   function render() {
+    drawSunsetGrassland();
+
     ctx.save();
+    ctx.translate(playOffX, playOffY);
+    ctx.scale(playScale, playScale);
     if (state.shake > 0) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
-
-    drawSunsetGrassland();
 
     const lv = currentLevel();
     for (const pts of Object.values(lv.paths)) {
@@ -1123,9 +1149,11 @@
   // --- Input Handling ---
   function getCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
     return {
-      x: ((e.clientX - rect.left) / rect.width) * W,
-      y: ((e.clientY - rect.top) / rect.height) * H
+      x: (sx - playOffX) / playScale,
+      y: (sy - playOffY) / playScale
     };
   }
 
@@ -1187,6 +1215,7 @@
     requestAnimationFrame(loop);
   }
 
+  resizeCanvas();
   loadLevel(0);
   requestAnimationFrame(loop);
 })();
