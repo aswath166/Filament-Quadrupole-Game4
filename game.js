@@ -88,3 +88,35 @@
     }
   };
 
+  // --- Nature Sunset Grassland Scenery (normalized 0..1 across full viewport) ---
+  const grassBlades = Array.from({ length: 220 }, (_, i) => {
+    const nx = (i / 220) + (Math.random() - 0.5) * 0.012;
+    const ny = 0.98 - Math.random() * 0.14;
+    return {
+      nx,
+      ny,
+      height: 24 + Math.random() * 48,
+      lean: (Math.random() - 0.5) * 12,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.2 + Math.random() * 1.1,
+      hue: 95 + Math.random() * 35,
+      light: 18 + Math.random() * 18,
+      hasSeed: Math.random() < 0.16
+    };
+  }).sort((a, b) => a.ny - b.ny);
+
+  const fireflies = Array.from({ length: 40 }, () => ({
+    nx: Math.random(),
+    ny: 0.4 + Math.random() * 0.58,
+    vx: (Math.random() - 0.5) * 0.016,
+    vy: -0.008 - Math.random() * 0.018,
+    r: 1.5 + Math.random() * 2.2,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const clouds = [
+    { nx: 0.16, ny: 0.18, w: 240, h: 28, speed: 0.004 },
+    { nx: 0.50, ny: 0.14, w: 290, h: 32, speed: 0.003 },
+    { nx: 0.82, ny: 0.22, w: 210, h: 24, speed: 0.005 }
+  ];
+
