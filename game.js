@@ -936,3 +936,96 @@
     }
   }
 
+  function drawHUD() {
+    const lv = currentLevel();
+    state.buttons = [];
+
+    // Top HUD bar
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 14, 28, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 206, 140, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(16, 12, W - 32, 56, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Level title
+    ctx.fillStyle = '#ffd79b';
+    ctx.font = 'bold 14px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(lv.name, 32, 34);
+    ctx.fillStyle = 'rgba(255, 232, 204, 0.72)';
+    ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText(lv.subtitle, 32, 52);
+
+    // Moves Left
+    const moveCol = state.refundFlash > 0 ? '#7ef7b4' : state.movesLeft <= 2 ? '#ff7676' : '#ffe4b5';
+    ctx.fillStyle = moveCol;
+    ctx.font = 'bold 15px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`MOVES: ${state.movesLeft}`, 335, 43);
+
+    // Target Focused
+    ctx.fillStyle = '#8cf7ff';
+    const focusText = lv.isSplit
+      ? `UPPER +: ${state.collectedCounts.upper}/3  |  LOWER -: ${state.collectedCounts.lower}/3`
+      : `FOCUSED: ${state.collectedCounts.main} / ${lv.targetTotal}`;
+    ctx.fillText(focusText, 535, 43);
+
+    // Anode Integrity
+    ctx.fillStyle = state.integrity <= 1 ? '#ff6959' : '#ffb88c';
+    ctx.fillText(`SHIELD: ${'●'.repeat(state.integrity)}${'○'.repeat(lv.maxIntegrity - state.integrity)}`, 765, 43);
+
+    // Timer (Level 2)
+    if (state.timeLeft !== null) {
+      ctx.fillStyle = state.timeLeft <= 10 ? '#ff6959' : '#ffd79b';
+      ctx.fillText(`⏱ ${state.timeLeft.toFixed(1)}s`, 915, 43);
+    }
+
+    // Restart Button
+    const rBtn = { x: W - 110, y: 22, w: 42, h: 36, action: 'restart' };
+    const mBtn = { x: W - 62, y: 22, w: 38, h: 36, action: 'mute' };
+    state.buttons.push(rBtn, mBtn);
+
+    [rBtn, mBtn].forEach((b, i) => {
+      ctx.fillStyle = 'rgba(255, 210, 150, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 210, 150, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffe4bd';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.fillText(i === 0 ? '↻ R' : (audio.muted ? '🔇' : '🔊'), b.x + b.w / 2, b.y + 23);
+    });
+
+    // Level 1 Guided Hint Banner
+    if (lv.id === 1 && state.status === 'playing') {
+      ctx.fillStyle = 'rgba(20, 16, 30, 0.66)';
+      ctx.beginPath();
+      ctx.roundRect(205, 76, 690, 30, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffe9c6';
+      ctx.font = '12.5px Segoe UI, sans-serif';
+      ctx.fillText(
+        'GUIDE: Match Quadrupole (+/-) to each incoming Ion (+/-) for an Exact Match (+1 Move Refund) and avoid red Glass Anodes!',
+        W / 2, 95
+      );
+    }
+
+    // Bottom Controls Bar
+    ctx.fillStyle = 'rgba(16, 12, 22, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(230, H - 38, 640, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 232, 200, 0.82)';
+    ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText(
+      'Click Quadrupole or Press [1–6]  •  [←/→] Select + [Space] Alternate  •  [R] Instant Restart',
+      W / 2, H - 21
+    );
+
+    ctx.restore();
+  }
+
