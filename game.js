@@ -1029,3 +1029,120 @@
     ctx.restore();
   }
 
+  function drawOverlay() {
+    if (state.status === 'playing') return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 8, 20, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    const cardW = 460;
+    const cardH = 265;
+    const cx = (W - cardW) / 2;
+    const cy = (H - cardH) / 2;
+
+    ctx.fillStyle = 'rgba(28, 20, 40, 0.94)';
+    ctx.strokeStyle = state.status === 'won' ? '#7ef7b4' : '#ff7676';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cardW, cardH, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = state.status === 'won' ? '#7ef7b4' : '#ff7676';
+    ctx.font = 'bold 26px Segoe UI, sans-serif';
+    const title = state.status === 'won'
+      ? (state.levelIndex === 0 ? 'STAGE 1 COMPLETE!' : 'ALL LABS STABILIZED!')
+      : 'CONTAINMENT LOST';
+    ctx.fillText(title, W / 2, cy + 52);
+
+    ctx.fillStyle = '#ffe9cc';
+    ctx.font = '15px Segoe UI, sans-serif';
+    const sub = state.status === 'won'
+      ? `Exact Matches: ${state.exactMatches}   •   Moves Refunded: +${state.movesRefunded}`
+      : state.loseReason;
+    ctx.fillText(sub, W / 2, cy + 96);
+
+    ctx.fillStyle = 'rgba(255, 224, 184, 0.75)';
+    ctx.font = '13px Segoe UI, sans-serif';
+    ctx.fillText(`Moves Remaining: ${state.movesLeft}   •   Anode Shield: ${state.integrity}`, W / 2, cy + 126);
+
+    // Buttons
+    const btnPrimary = { x: W / 2 - 155, y: cy + 168, w: 145, h: 44, action: state.status === 'won' && state.levelIndex === 0 ? 'next' : 'restart' };
+    const btnSecondary = { x: W / 2 + 10, y: cy + 168, w: 145, h: 44, action: 'restart' };
+    state.buttons.push(btnPrimary);
+    if (state.status === 'won' && state.levelIndex === 0) state.buttons.push(btnSecondary);
+    else btnPrimary.x = W / 2 - 75;
+
+    const drawBtn = (b, label, accent) => {
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 10);
+      ctx.fill();
+      ctx.fillStyle = '#14101d';
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.fillText(label, b.x + b.w / 2, b.y + 27);
+    };
+
+    if (state.status === 'won' && state.levelIndex === 0) {
+      drawBtn(btnPrimary, 'NEXT LEVEL →', '#7ef7b4');
+      drawBtn(btnSecondary, 'REPLAY (R)', '#ffd07b');
+    } else {
+      drawBtn(btnPrimary, state.status === 'won' ? 'PLAY AGAIN (R)' : 'TRY AGAIN (R)', '#ffd07b');
+    }
+
+    ctx.restore();
+  }
+
+  function render() {
+    drawSunsetGrassland();
+
+    ctx.save();
+    ctx.translate(playOffX, playOffY);
+    ctx.scale(playScale, playScale);
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    const lv = currentLevel();
+    for (const pts of Object.values(lv.paths)) {
+      drawVacuumTube(pts);
+    }
+
+    const nextPol = lv.ionQueue[state.queueIndex % lv.ionQueue.length];
+    const startPt = Object.values(lv.paths)[0][0];
+    drawEmitter(startPt.x, startPt.y, nextPol);
+
+    for (const col of lv.collectors) {
+      drawCollector(col, state.collectedCounts[col.id]);
+    }
+
+    drawAnodes(lv.anodes);
+    drawQuadrupoles(lv.quadrupoles);
+    drawIons();
+
+    // Particles
+    for (const p of state.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    for (const ft of state.floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    drawHUD();
+    drawOverlay();
+    ctx.restore();
+  }
+
