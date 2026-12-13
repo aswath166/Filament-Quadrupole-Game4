@@ -564,3 +564,119 @@
     }
   }
 
+  // --- Rendering ---
+  function drawSunsetGrassland() {
+    // 1. Sunset Sky Gradient across full viewport
+    const sky = ctx.createLinearGradient(0, 0, 0, viewH * 0.78);
+    sky.addColorStop(0.0, '#181433');
+    sky.addColorStop(0.26, '#4f2752');
+    sky.addColorStop(0.52, '#ad4553');
+    sky.addColorStop(0.76, '#e87c45');
+    sky.addColorStop(1.0, '#ffd47d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // 2. Setting Sun & Atmospheric Glow
+    const sunX = viewW * 0.56;
+    const sunY = viewH * 0.63;
+    const sunR = Math.min(viewW, viewH) * 0.082;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, sunR * 0.25, sunX, sunY, sunR * 5);
+    sunGlow.addColorStop(0, 'rgba(255, 246, 196, 0.95)');
+    sunGlow.addColorStop(0.22, 'rgba(255, 198, 102, 0.65)');
+    sunGlow.addColorStop(0.55, 'rgba(244, 114, 72, 0.22)');
+    sunGlow.addColorStop(1, 'rgba(244, 114, 72, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fill();
+
+    // 3. Soft Sunset Clouds
+    for (const c of clouds) {
+      const cx = c.nx * viewW;
+      const cy = c.ny * viewH;
+      const grad = ctx.createLinearGradient(cx, cy, cx, cy + c.h);
+      grad.addColorStop(0, 'rgba(255, 198, 148, 0.32)');
+      grad.addColorStop(1, 'rgba(145, 58, 86, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - c.w * 0.25, cy + 4, c.w * 0.3, c.h * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + c.w * 0.24, cy + 5, c.w * 0.28, c.h * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Distant Rolling Hills (layered silhouettes)
+    ctx.fillStyle = '#5a2b3f';
+    ctx.beginPath();
+    ctx.moveTo(0, viewH * 0.72);
+    for (let x = 0; x <= viewW + 40; x += 40) {
+      const y = viewH * 0.68 - Math.sin(x * 0.0045 + 0.5) * 28 - Math.cos(x * 0.011) * 10;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#38242e';
+    ctx.beginPath();
+    ctx.moveTo(0, viewH * 0.76);
+    for (let x = 0; x <= viewW + 35; x += 35) {
+      const y = viewH * 0.74 - Math.sin(x * 0.006 + 2.1) * 22 - Math.cos(x * 0.014) * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    // 5. Lush Grassland Meadow Slope
+    const meadow = ctx.createLinearGradient(0, viewH * 0.74, 0, viewH);
+    meadow.addColorStop(0, '#364d27');
+    meadow.addColorStop(0.45, '#243a1c');
+    meadow.addColorStop(1, '#12210e');
+    ctx.fillStyle = meadow;
+    ctx.beginPath();
+    ctx.moveTo(0, viewH * 0.79);
+    for (let x = 0; x <= viewW + 30; x += 30) {
+      const y = viewH * 0.78 + Math.sin(x * 0.007) * 12;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    // 6. Swaying Grass Blades & Golden Seedheads
+    for (const b of grassBlades) {
+      const bx = b.nx * viewW;
+      const by = b.ny * viewH;
+      const sway = Math.sin(state.time * b.speed + b.phase) * 7 + b.lean;
+      ctx.strokeStyle = `hsl(${b.hue}, 42%, ${b.light}%)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + sway * 0.4, by - b.height * 0.55, bx + sway, by - b.height);
+      ctx.stroke();
+
+      if (b.hasSeed) {
+        ctx.fillStyle = 'rgba(255, 212, 118, 0.72)';
+        ctx.beginPath();
+        ctx.arc(bx + sway, by - b.height, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 7. Drifting Fireflies / Evening Pollen
+    for (const f of fireflies) {
+      const alpha = 0.35 + 0.55 * Math.sin(state.time * 3 + f.phase);
+      ctx.fillStyle = `rgba(255, 224, 130, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(f.nx * viewW, f.ny * viewH, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
