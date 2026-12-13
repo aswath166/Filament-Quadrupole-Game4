@@ -334,3 +334,66 @@
     state.floatingTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
   }
 
+  function spawnIon() {
+    const lv = currentLevel();
+    const polarity = lv.ionQueue[state.queueIndex % lv.ionQueue.length];
+    state.queueIndex++;
+    const startPath = lv.isSplit ? 'entry' : 'main';
+    state.ions.push({
+      id: Math.random(),
+      polarity, // +1 (Cyan) or -1 (Amber)
+      pathKey: startPath,
+      dist: 0,
+      offset: 0,
+      targetOffset: 0,
+      r: 10,
+      passedQuads: new Set(),
+      trail: [],
+      alive: true
+    });
+  }
+
+  function toggleQuadrupole(qIdx) {
+    if (state.status !== 'playing') return;
+    const lv = currentLevel();
+    const q = lv.quadrupoles[qIdx];
+    if (!q) return;
+
+    if (state.movesLeft <= 0) {
+      addFloatingText(q.x, q.y - 34, 'NO MOVES LEFT!', '#ff7676');
+      audio.playMismatch();
+      return;
+    }
+
+    q.polarity = q.polarity === 1 ? -1 : 1;
+    q.pulse = 1;
+    state.movesLeft -= 1;
+    state.selectedQuadIdx = qIdx;
+    audio.playToggle(q.polarity);
+    spawnParticles(q.x, q.y, q.polarity === 1 ? '#5ef2ff' : '#ffb84d', 10, 65);
+  }
+
+  function checkWinCondition() {
+    const lv = currentLevel();
+    if (!lv.isSplit) {
+      if (state.collectedCounts.main >= lv.targetTotal) {
+        state.status = 'won';
+        audio.playWin();
+      }
+    } else {
+      const up = state.collectedCounts.upper;
+      const lo = state.collectedCounts.lower;
+      if (up >= lv.collectors[0].target && lo >= lv.collectors[1].target) {
+        state.status = 'won';
+        audio.playWin();
+      }
+    }
+  }
+
+  function triggerLoss(reason) {
+    if (state.status !== 'playing') return;
+    state.status = 'lost';
+    state.loseReason = reason;
+    audio.playLose();
+  }
+
