@@ -219,3 +219,40 @@
     ];
   }
 
+  // --- Polyline Geometry Helpers ---
+  function buildPathMetrics(points) {
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      segs.push({ a, b, dx, dy, len, start: total, end: total + len, nx: -dy / len, ny: dx / len });
+      total += len;
+    }
+    return { points, segs, total };
+  }
+
+  function samplePath(metric, dist, offset = 0) {
+    const d = Math.max(0, Math.min(dist, metric.total));
+    for (const s of metric.segs) {
+      if (d <= s.end || s === metric.segs[metric.segs.length - 1]) {
+        const t = (d - s.start) / s.len;
+        const cx = s.a.x + s.dx * t;
+        const cy = s.a.y + s.dy * t;
+        return {
+          x: cx + s.nx * offset,
+          y: cy + s.ny * offset,
+          tx: s.dx / s.len,
+          ty: s.dy / s.len,
+          nx: s.nx,
+          ny: s.ny
+        };
+      }
+    }
+    const last = metric.points[metric.points.length - 1];
+    return { x: last.x, y: last.y, tx: 1, ty: 0, nx: 0, ny: 1 };
+  }
+
