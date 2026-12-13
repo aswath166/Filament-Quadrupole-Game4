@@ -754,3 +754,71 @@
     ctx.restore();
   }
 
+  function drawCollector(c, count) {
+    ctx.save();
+    const col = c.polarity === 1 ? '#5ef2ff' : c.polarity === -1 ? '#ffb84d' : '#7ef7b4';
+    const glow = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, 44);
+    glow.addColorStop(0, col + '88');
+    glow.addColorStop(1, col + '00');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1b2030';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${count}/${c.target}`, c.x, c.y);
+
+    ctx.fillStyle = col;
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.fillText(c.label, c.x - 6, c.y - 38);
+    ctx.restore();
+  }
+
+  function drawAnodes(anodes) {
+    for (const a of anodes) {
+      ctx.save();
+      const heat = a.heat;
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * (4 + heat * 8));
+      const glowR = a.r + 14 + pulse * 6;
+      const grad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, glowR);
+      grad.addColorStop(0, `rgba(255, 95, 50, ${0.45 + heat * 0.45})`);
+      grad.addColorStop(1, 'rgba(255, 60, 20, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glass bulb
+      ctx.fillStyle = `rgba(${170 + Math.floor(heat * 85)}, ${55 + Math.floor((1 - heat) * 40)}, 42, 0.88)`;
+      ctx.strokeStyle = '#ffbfa3';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing inner anode ring & core
+      ctx.strokeStyle = '#fff0b3';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r * 0.48, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fff7d6';
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
