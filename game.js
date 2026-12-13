@@ -314,3 +314,23 @@
     return state.levels[state.levelIndex];
   }
 
+  function spawnParticles(x, y, color, count = 14, speed = 90) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sp = speed * (0.35 + Math.random() * 0.85);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        r: 2 + Math.random() * 3.5,
+        color
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#7ef7b4') {
+    state.floatingTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
+  }
+
