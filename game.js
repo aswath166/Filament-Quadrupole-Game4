@@ -397,3 +397,170 @@
     audio.playLose();
   }
 
+  // --- Update Loop ---
+  function update(dt) {
+    state.time += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+    if (state.refundFlash > 0) state.refundFlash = Math.max(0, state.refundFlash - dt * 2.2);
+
+    // Update fireflies & clouds continuously for serene atmosphere
+    for (const c of clouds) {
+      c.nx += c.speed * dt;
+      if (c.nx > 1.18) c.nx = -0.18;
+    }
+    for (const f of fireflies) {
+      f.nx += f.vx * dt + Math.sin(state.time * 1.5 + f.phase) * 0.008 * dt;
+      f.ny += f.vy * dt;
+      if (f.ny < 0.36) {
+        f.ny = 0.98;
+        f.nx = Math.random();
+      }
+      if (f.nx < 0) f.nx = 1;
+      if (f.nx > 1) f.nx = 0;
+    }
+
+    // Update particles & floating texts
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+    }
+
+    const lv = currentLevel();
+    for (const q of lv.quadrupoles) {
+      if (q.pulse > 0) q.pulse = Math.max(0, q.pulse - dt * 3);
+    }
+    for (const a of lv.anodes) {
+      a.heat = Math.max(lv.id === 1 ? 0.22 : 0.32, a.heat - dt * 0.25);
+    }
+
+    if (state.status !== 'playing') return;
+
+    // Timer in Level 2
+    if (state.timeLeft !== null) {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        triggerLoss('Thermal stability timer expired!');
+        return;
+      }
+    }
+
+    // Spawn ions
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawnIon();
+      state.spawnTimer = lv.spawnInterval;
+    }
+
+    // Move & collide ions
+    for (let i = state.ions.length - 1; i >= 0; i--) {
+      const ion = state.ions[i];
+      if (!ion.alive) {
+        state.ions.splice(i, 1);
+        continue;
+      }
+
+      const metric = pathMetrics[ion.pathKey];
+      ion.dist += lv.ionSpeed * dt;
+      ion.offset += (ion.targetOffset - ion.offset) * Math.min(1, dt * 6.5);
+
+      const pos = samplePath(metric, ion.dist, ion.offset);
+      ion.x = pos.x;
+      ion.y = pos.y;
+      ion.trail.push({ x: ion.x, y: ion.y });
+      if (ion.trail.length > 14) ion.trail.shift();
+
+      // Check quadrupole interactions
+      for (const q of lv.quadrupoles) {
+        if (q.path !== ion.pathKey || ion.passedQuads.has(q.id)) continue;
+        const d = Math.hypot(ion.x - q.x, ion.y - q.y);
+        if (d < 34) {
+          ion.passedQuads.add(q.id);
+          if (q.polarity === ion.polarity) {
+            // Exact Match!
+            ion.targetOffset = 0;
+            state.movesLeft += 1;
+            state.movesRefunded += 1;
+            state.exactMatches += 1;
+            state.refundFlash = 1;
+            audio.playExactMatch();
+            addFloatingText(q.x, q.y - 42, 'EXACT MATCH! +1 MOVE', '#7ef7b4');
+            spawnParticles(q.x, q.y, '#7ef7b4', 16, 110);
+          } else {
+            // Off-phase deflection toward overheating anodes
+            ion.targetOffset = (ion.polarity === 1 ? -1 : 1) * 38;
+            audio.playMismatch();
+            addFloatingText(q.x, q.y - 40, 'DEFLECTED!', '#ff9b6a');
+            spawnParticles(q.x, q.y, '#ff7744', 10, 75);
+          }
+        }
+      }
+
+      // Check Overheating Glass Anode collisions (Sprite circle collision)
+      for (const a of lv.anodes) {
+        const d = Math.hypot(ion.x - a.x, ion.y - a.y);
+        if (d < ion.r + a.r + 3) {
+          a.heat = 1;
+          ion.alive = false;
+          state.integrity -= 1;
+          state.shake = 10;
+          audio.playAnodeHit();
+          spawnParticles(ion.x, ion.y, '#ff4d36', 24, 150);
+          addFloatingText(a.x, a.y - 26, 'ANODE OVERHEAT!', '#ff5a47');
+          if (state.integrity <= 0) {
+            triggerLoss('Glass anodes overheated!');
+          }
+          break;
+        }
+      }
+      if (!ion.alive) {
+        state.ions.splice(i, 1);
+        continue;
+      }
+
+      // Check end of current path segment
+      if (ion.dist >= metric.total) {
+        if (lv.isSplit && ion.pathKey === 'entry') {
+          const splitter = lv.quadrupoles.find(q => q.isSplitter);
+          ion.pathKey = splitter.polarity === 1 ? 'upper' : 'lower';
+          ion.dist = 4;
+          ion.trail = [];
+        } else {
+          // Reached collector
+          const col = lv.collectors.find(c => c.id === ion.pathKey);
+          if (col) {
+            const validPolarity = col.polarity === 0 || col.polarity === ion.polarity;
+            if (validPolarity) {
+              state.collectedCounts[col.id] += 1;
+              audio.playCollect();
+              addFloatingText(col.x - 45, col.y - 32, 'FOCUSED!', '#8cf7ff');
+              spawnParticles(col.x, col.y, ion.polarity === 1 ? '#5ef2ff' : '#ffb84d', 18, 115);
+              checkWinCondition();
+            } else {
+              audio.playMismatch();
+              addFloatingText(col.x - 55, col.y - 32, 'WRONG LANE!', '#ff7676');
+              spawnParticles(col.x, col.y, '#ff5a47', 12, 85);
+            }
+          }
+          state.ions.splice(i, 1);
+        }
+      }
+    }
+
+    // Check if out of moves with no ions able to refund
+    if (state.status === 'playing' && state.movesLeft <= 0 && state.ions.length === 0) {
+      triggerLoss('Out of moves!');
+    }
+  }
+
