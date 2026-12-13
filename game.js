@@ -256,3 +256,61 @@
     return { x: last.x, y: last.y, tx: 1, ty: 0, nx: 0, ny: 1 };
   }
 
+  // --- Game State ---
+  const state = {
+    levelIndex: 0,
+    levels: createLevels(),
+    status: 'playing', // 'playing' | 'won' | 'lost'
+    loseReason: '',
+    movesLeft: 7,
+    movesRefunded: 0,
+    exactMatches: 0,
+    integrity: 3,
+    timeLeft: null,
+    spawnTimer: 0.6,
+    queueIndex: 0,
+    selectedQuadIdx: 0,
+    hoverQuadIdx: -1,
+    ions: [],
+    particles: [],
+    floatingTexts: [],
+    collectedCounts: { main: 0, upper: 0, lower: 0 },
+    shake: 0,
+    refundFlash: 0,
+    time: 0,
+    buttons: []
+  };
+
+  let pathMetrics = {};
+
+  function loadLevel(idx) {
+    state.levels = createLevels();
+    state.levelIndex = idx;
+    const lv = state.levels[idx];
+    state.status = 'playing';
+    state.loseReason = '';
+    state.movesLeft = lv.moveBudget;
+    state.movesRefunded = 0;
+    state.exactMatches = 0;
+    state.integrity = lv.maxIntegrity;
+    state.timeLeft = lv.timeLimit;
+    state.spawnTimer = 0.55;
+    state.queueIndex = 0;
+    state.selectedQuadIdx = 0;
+    state.ions = [];
+    state.particles = [];
+    state.floatingTexts = [];
+    state.collectedCounts = { main: 0, upper: 0, lower: 0 };
+    state.shake = 0;
+    state.refundFlash = 0;
+
+    pathMetrics = {};
+    for (const [k, pts] of Object.entries(lv.paths)) {
+      pathMetrics[k] = buildPathMetrics(pts);
+    }
+  }
+
+  function currentLevel() {
+    return state.levels[state.levelIndex];
+  }
+
