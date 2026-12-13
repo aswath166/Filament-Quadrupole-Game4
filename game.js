@@ -1146,3 +1146,76 @@
     ctx.restore();
   }
 
+  // --- Input Handling ---
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    return {
+      x: (sx - playOffX) / playScale,
+      y: (sy - playOffY) / playScale
+    };
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const { x, y } = getCanvasCoords(e);
+    const lv = currentLevel();
+    state.hoverQuadIdx = lv.quadrupoles.findIndex(q => Math.hypot(x - q.x, y - q.y) < 38);
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const { x, y } = getCanvasCoords(e);
+    for (const b of state.buttons) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        if (b.action === 'restart') loadLevel(state.levelIndex);
+        else if (b.action === 'next') loadLevel(1);
+        else if (b.action === 'mute') audio.muted = !audio.muted;
+        return;
+      }
+    }
+    const lv = currentLevel();
+    const qIdx = lv.quadrupoles.findIndex(q => Math.hypot(x - q.x, y - q.y) < 40);
+    if (qIdx !== -1) toggleQuadrupole(qIdx);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const lv = currentLevel();
+    if (e.key === 'r' || e.key === 'R') {
+      loadLevel(state.levelIndex);
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      audio.muted = !audio.muted;
+      return;
+    }
+    if (e.key >= '1' && e.key <= '6') {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx < lv.quadrupoles.length) toggleQuadrupole(idx);
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      state.selectedQuadIdx = (state.selectedQuadIdx + 1) % lv.quadrupoles.length;
+    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      state.selectedQuadIdx = (state.selectedQuadIdx - 1 + lv.quadrupoles.length) % lv.quadrupoles.length;
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (state.status === 'won' && state.levelIndex === 0) loadLevel(1);
+      else if (state.status !== 'playing') loadLevel(state.levelIndex);
+      else toggleQuadrupole(state.selectedQuadIdx);
+    }
+  });
+
+  // --- Main Loop ---
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  resizeCanvas();
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
