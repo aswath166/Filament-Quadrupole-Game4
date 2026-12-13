@@ -899,3 +899,40 @@
     });
   }
 
+  function drawIons() {
+    for (const ion of state.ions) {
+      const col = ion.polarity === 1 ? '#5ef2ff' : '#ffb84d';
+
+      // Trail
+      for (let i = 0; i < ion.trail.length; i++) {
+        const t = ion.trail[i];
+        const alpha = (i / ion.trail.length) * 0.45;
+        ctx.fillStyle = ion.polarity === 1 ? `rgba(94, 242, 255, ${alpha})` : `rgba(255, 184, 77, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, ion.r * (0.35 + (i / ion.trail.length) * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ion core
+      const glow = ctx.createRadialGradient(ion.x, ion.y, 2, ion.x, ion.y, 20);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.4, col);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, ion.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#121520';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ion.polarity === 1 ? '+' : '-', ion.x, ion.y + 1);
+    }
+  }
+
