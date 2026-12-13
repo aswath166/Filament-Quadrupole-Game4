@@ -120,3 +120,102 @@
     { nx: 0.82, ny: 0.22, w: 210, h: 24, speed: 0.005 }
   ];
 
+  // --- Level Definitions ---
+  function createLevels() {
+    return [
+      {
+        id: 1,
+        name: 'LEVEL 1: CALM MEADOW LAB',
+        subtitle: 'Guided Starter Stage • Easy',
+        moveBudget: 10,
+        targetTotal: 5,
+        maxIntegrity: 4,
+        timeLimit: null,
+        ionSpeed: 90,
+        spawnInterval: 3.2,
+        ionQueue: [1, 1, 1, -1, -1, 1, -1, 1, -1, 1],
+        isSplit: false,
+        paths: {
+          main: [
+            { x: 95, y: 340 },
+            { x: 250, y: 340 },
+            { x: 370, y: 215 },
+            { x: 550, y: 215 },
+            { x: 675, y: 425 },
+            { x: 845, y: 425 },
+            { x: 995, y: 335 }
+          ]
+        },
+        quadrupoles: [
+          { id: 1, label: 'Q1', path: 'main', x: 235, y: 340, polarity: 1, initial: 1 },
+          { id: 2, label: 'Q2', path: 'main', x: 520, y: 215, polarity: 1, initial: 1 },
+          { id: 3, label: 'Q3', path: 'main', x: 660, y: 400, polarity: 1, initial: 1 },
+          { id: 4, label: 'Q4', path: 'main', x: 830, y: 425, polarity: 1, initial: 1 }
+        ],
+        anodes: [
+          { x: 345, y: 155, r: 19, heat: 0.2 },
+          { x: 635, y: 268, r: 19, heat: 0.2 },
+          { x: 750, y: 482, r: 19, heat: 0.2 },
+          { x: 925, y: 446, r: 19, heat: 0.2 }
+        ],
+        collectors: [
+          { id: 'main', label: 'MAIN COLLECTOR', x: 995, y: 335, polarity: 0, target: 5 }
+        ]
+      },
+      {
+        id: 2,
+        name: 'LEVEL 2: SPLIT-LANE REACTOR',
+        subtitle: 'Dual-Target • Gentle Timing',
+        moveBudget: 12,
+        targetTotal: 6,
+        maxIntegrity: 4,
+        timeLimit: 75,
+        ionSpeed: 115,
+        spawnInterval: 2.8,
+        ionQueue: [1, 1, -1, -1, 1, -1, 1, -1, 1, -1, 1, -1],
+        isSplit: true,
+        paths: {
+          entry: [
+            { x: 88, y: 340 },
+            { x: 255, y: 340 },
+            { x: 395, y: 340 }
+          ],
+          upper: [
+            { x: 395, y: 340 },
+            { x: 515, y: 205 },
+            { x: 695, y: 205 },
+            { x: 830, y: 155 },
+            { x: 995, y: 185 }
+          ],
+          lower: [
+            { x: 395, y: 340 },
+            { x: 515, y: 475 },
+            { x: 695, y: 475 },
+            { x: 830, y: 525 },
+            { x: 995, y: 495 }
+          ]
+        },
+        quadrupoles: [
+          { id: 1, label: 'Q1', path: 'entry', x: 235, y: 340, polarity: 1, initial: 1 },
+          { id: 2, label: 'Q2 SPLIT', path: 'entry', isSplitter: true, x: 395, y: 340, polarity: 1, initial: 1 },
+          { id: 3, label: 'Q3', path: 'upper', x: 575, y: 205, polarity: 1, initial: 1 },
+          { id: 4, label: 'Q4', path: 'upper', x: 785, y: 172, polarity: -1, initial: -1 },
+          { id: 5, label: 'Q5', path: 'lower', x: 575, y: 475, polarity: -1, initial: -1 },
+          { id: 6, label: 'Q6', path: 'lower', x: 785, y: 508, polarity: 1, initial: 1 }
+        ],
+        anodes: [
+          { x: 495, y: 145, r: 19, heat: 0.25 },
+          { x: 705, y: 262, r: 19, heat: 0.25 },
+          { x: 875, y: 112, r: 18, heat: 0.25 },
+          { x: 495, y: 535, r: 19, heat: 0.25 },
+          { x: 705, y: 418, r: 19, heat: 0.25 },
+          { x: 875, y: 568, r: 18, heat: 0.25 }
+        ],
+        collectors: [
+          { id: 'upper', label: '+ UPPER', x: 995, y: 185, polarity: 1, target: 3 },
+          { id: 'lower', label: '- LOWER', x: 995, y: 495, polarity: -1, target: 3 }
+        ]
+      }
+    ];
+  }
+
