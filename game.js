@@ -680,3 +680,77 @@
     }
   }
 
+  function drawVacuumTube(points) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Brass mounting shadows
+    ctx.strokeStyle = 'rgba(20, 10, 18, 0.52)';
+    ctx.lineWidth = 54;
+    ctx.beginPath();
+    points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y + 4) : ctx.lineTo(p.x, p.y + 4)));
+    ctx.stroke();
+
+    // Outer glass casing
+    ctx.strokeStyle = 'rgba(180, 225, 255, 0.24)';
+    ctx.lineWidth = 46;
+    ctx.beginPath();
+    points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.stroke();
+
+    // Inner vacuum dark channel
+    ctx.strokeStyle = 'rgba(16, 22, 38, 0.78)';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.stroke();
+
+    // Specular glass highlight
+    ctx.strokeStyle = 'rgba(255, 240, 215, 0.18)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y - 12) : ctx.lineTo(p.x, p.y - 12)));
+    ctx.stroke();
+
+    // Center guide dashed line
+    ctx.setLineDash([8, 12]);
+    ctx.lineDashOffset = -state.time * 24;
+    ctx.strokeStyle = 'rgba(255, 210, 145, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEmitter(x, y, nextPolarity) {
+    ctx.save();
+    // Brass housing
+    ctx.fillStyle = '#3b2b27';
+    ctx.strokeStyle = '#d99a5b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x - 36, y - 34, 56, 68, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Next ion preview glow
+    const col = nextPolarity === 1 ? '#5ef2ff' : '#ffb84d';
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x - 8, y, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#141622';
+    ctx.font = 'bold 14px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(nextPolarity === 1 ? '+' : '-', x - 8, y + 1);
+
+    ctx.fillStyle = '#ffe6c2';
+    ctx.font = 'bold 10px Segoe UI, sans-serif';
+    ctx.fillText('NEXT', x - 8, y - 22);
+    ctx.restore();
+  }
+
