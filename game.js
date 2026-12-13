@@ -822,3 +822,80 @@
     }
   }
 
+  function drawQuadrupoles(quads) {
+    quads.forEach((q, idx) => {
+      ctx.save();
+      const isSelected = idx === state.selectedQuadIdx;
+      const isHover = idx === state.hoverQuadIdx;
+      const col = q.polarity === 1 ? '#5ef2ff' : '#ffb84d';
+      const tungsten = '#ffaa3b';
+
+      // Field aura
+      const auraR = 40 + (q.pulse || 0) * 14;
+      const aura = ctx.createRadialGradient(q.x, q.y, 6, q.x, q.y, auraR);
+      aura.addColorStop(0, col + '44');
+      aura.addColorStop(1, col + '00');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Selection ring
+      if (isSelected || isHover) {
+        ctx.strokeStyle = isHover ? '#ffffff' : 'rgba(255, 232, 168, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 36, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 4 Tungsten-Glow Poles around the tube node
+      const poleAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      for (let p = 0; p < 4; p++) {
+        const ang = poleAngles[p];
+        const px = q.x + Math.cos(ang) * 23;
+        const py = q.y + Math.sin(ang) * 23;
+
+        // Tungsten glow halo
+        const tg = ctx.createRadialGradient(px, py, 1, px, py, 13);
+        tg.addColorStop(0, '#fff7d6');
+        tg.addColorStop(0.45, tungsten);
+        tg.addColorStop(1, 'rgba(255, 140, 20, 0)');
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.arc(px, py, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pole cap
+        ctx.fillStyle = p % 2 === (q.polarity === 1 ? 0 : 1) ? col : '#ffcf70';
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center polarity badge
+      ctx.fillStyle = 'rgba(18, 22, 36, 0.9)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.font = 'bold 16px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(q.polarity === 1 ? '+' : '-', q.x, q.y + 1);
+
+      // Label & keybind
+      ctx.fillStyle = '#ffe9cc';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      const sub = q.isSplitter ? (q.polarity === 1 ? '↗ UPPER' : '↘ LOWER') : `[${q.id}] ${q.label}`;
+      ctx.fillText(sub, q.x, q.y + 42);
+      ctx.restore();
+    });
+  }
+
